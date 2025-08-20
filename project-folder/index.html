@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>📑 نظام الفواتير</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body { font-family: "Tahoma", Arial, sans-serif; background:#f7f7f7; text-align:center; }
+    .container { width:80%; margin:auto; margin-top:50px; padding:20px; background:#fff; border-radius:10px; box-shadow:0 4px 8px rgba(0,0,0,0.1); }
+    input, button { padding:10px; margin:5px; border-radius:5px; border:1px solid #ccc; }
+    button { background:#007bff; color:white; border:none; cursor:pointer; }
+    button:hover { background:#0056b3; }
+    table { width:100%; border-collapse:collapse; margin-top:20px; }
+    th, td { border:1px solid #ddd; padding:10px; }
+    th { background:#007bff; color:white; }
+    .hidden { display:none; }
+    #loginError { color:red; font-weight:bold; }
+  </style>
+</head>
+<body>
+
+  <!-- قسم تسجيل الدخول -->
+  <div id="loginSection" class="container">
+    <h2>🔑 تسجيل الدخول</h2>
+    <input type="text" id="username" placeholder="اسم المستخدم"><br>
+    <input type="password" id="password" placeholder="كلمة المرور"><br>
+    <button onclick="login()">دخول</button>
+    <p id="loginError"></p>
+  </div>
+
+  <!-- التطبيق -->
+  <div id="appSection" class="container hidden">
+    <h2>📑 إدارة الفواتير</h2>
+
+    <input type="text" id="invoiceNumber" placeholder="رقم الفاتورة">
+    <input type="date" id="invoiceDate">
+    <input type="number" id="invoiceAmount" placeholder="المبلغ (د.ت)">
+    <input type="text" id="invoiceNotes" placeholder="ملاحظات">
+    <button onclick="addInvoice()">➕ إضافة فاتورة</button>
+    <br><br>
+
+    <input type="text" id="search" placeholder="🔍 ابحث عن فاتورة..." onkeyup="searchInvoice()">
+    <button onclick="downloadPDF()">⬇️ تحميل PDF</button>
+
+    <table id="invoiceTable">
+      <thead>
+        <tr>
+          <th>رقم</th>
+          <th>التاريخ</th>
+          <th>المبلغ</th>
+          <th>ملاحظات</th>
+          <th>إجراء</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    let invoices = JSON.parse(localStorage.getItem("invoices")) || [];
+
+    // تسجيل الدخول
+    function login() {
+      const username = document.getElementById("username").value;
+      const password = document.getElementById("password").value;
+      if (username === "hasen" && password === "0404") {
+        document.getElementById("loginSection").classList.add("hidden");
+        document.getElementById("appSection").classList.remove("hidden");
+        renderInvoices();
+      } else {
+        document.getElementById("loginError").textContent = "❌ اسم المستخدم أو كلمة المرور خاطئة!";
+      }
+    }
+
+    // إضافة فاتورة
+    function addInvoice() {
+      const number = document.getElementById("invoiceNumber").value;
+      const date = document.getElementById("invoiceDate").value;
+      const amount = document.getElementById("invoiceAmount").value;
+      const notes = document.getElementById("invoiceNotes").value;
+
+      if (!number || !date || !amount) {
+        alert("⚠️ يرجى ملء جميع الحقول الأساسية!");
+        return;
+      }
+
+      invoices.push({ number, date, amount, notes });
+      localStorage.setItem("invoices", JSON.stringify(invoices));
+      renderInvoices();
+
+      document.getElementById("invoiceNumber").value = "";
+      document.getElementById("invoiceDate").value = "";
+      document.getElementById("invoiceAmount").value = "";
+      document.getElementById("invoiceNotes").value = "";
+    }
+
+    // عرض الفواتير
+    function renderInvoices() {
+      const tbody = document.querySelector("#invoiceTable tbody");
+      tbody.innerHTML = "";
+      invoices.forEach((inv, index) => {
+        const row = `<tr>
+          <td>${inv.number}</td>
+          <td>${inv.date}</td>
+          <td>${inv.amount} د.ت</td>
+          <td>${inv.notes}</td>
+          <td><button onclick="deleteInvoice(${index})">🗑️ حذف</button></td>
+        </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+
+    // حذف فاتورة
+    function deleteInvoice(index) {
+      invoices.splice(index, 1);
+      localStorage.setItem("invoices", JSON.stringify(invoices));
+      renderInvoices();
+    }
+
+    // بحث
+    function searchInvoice() {
+      const searchValue = document.getElementById("search").value.toLowerCase();
+      const rows = document.querySelectorAll("#invoiceTable tbody tr");
+      rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(searchValue) ? "" : "none";
+      });
+    }
+
+    // تحميل PDF
+    function downloadPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.setFont("helvetica", "bold");
+      doc.text("📑 قائمة الفواتير", 10, 10);
+
+      invoices.forEach((inv, i) => {
+        doc.text(`${i+1}- رقم: ${inv.number}, تاريخ: ${inv.date}, مبلغ: ${inv.amount} د.ت, ملاحظات: ${inv.notes}`, 10, 20 + (i*10));
+      });
+
+      doc.save("invoices.pdf");
+    }
+  </script>
+</body>
+</html>
